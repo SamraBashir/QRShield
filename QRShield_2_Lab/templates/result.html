@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}Result #{{ scan.id }} · QRShield{% endblock %}
+{% block content %}
+{% set icons = {"Low": "✅", "Medium": "⚠️", "High": "⛔"} %}
+{% set headline = {"Low": "Looks safe", "Medium": "Be careful", "High": "Dangerous - do not open"} %}
+<section class="verdict lvl-bg-{{ scan.risk_level }}">
+  <div class="verdict-icon">{{ icons[scan.risk_level] }}</div>
+  <div>
+    <div class="verdict-level">{{ scan.risk_level }} risk</div>
+    <div class="verdict-head">{{ headline[scan.risk_level] }}</div>
+  </div>
+  <div class="score"><b>{{ scan.score }}</b>/100</div>
+</section>
+
+{# ---------- QR content + open button ---------- #}
+<section class="card">
+  <p class="label">QR content ({{ scan.payload_type }})</p>
+  {% set d = details %}
+  {% if scan.payload_type == 'wifi' %}
+  <div class="qr-card-friendly">
+    <div class="qcf-icon">📶</div>
+    <div class="qcf-body">
+      <div class="qcf-title">{{ d.ssid or "(network with no name)" }}</div>
+      <div class="qcf-row">
+        {% if d.security in ('NOPASS', '') %}<span class="chip chip-bad">🔓 Open - no password</span>
+        {% else %}<span class="chip chip-ok">🔒 {{ d.security }} password</span>{% endif %}
+        {% if d.hidden %}<span class="chip chip-warn">Hidden network</span>{% endif %}
+      </div>
+      <div class="qcf-note">Scanning with a normal camera app would offer to connect your phone to this Wi-Fi.</div>
+    </div>
+  </div>
+  {% elif scan.payload_type == 'sms' %}
+  <div class="qr-card-friendly">
+    <div class="qcf-icon">💬</div>
+    <div class="qcf-body">
+      <div class="qcf-title">Text message to {{ d.number or "?" }}</div>
+      {% if d.message %}<div class="bubble">{{ d.message }}</div>{% endif %}
+      <div class="qcf-note">Your phone would open Messages with this text ready to send.</div>
+    </div>
+  </div>
+  {% elif scan.payload_type == 'phone' %}
+  <div class="qr-card-friendly">
+    <div class="qcf-icon">📞</div>
+    <div class="qcf-body"><div class="qcf-title">{{ d.number }}</div>
+      <div class="qcf-note">Your phone would offer to call this number. Scammers pose as banks and helplines.</div></div>
+  </div>
+  {% elif scan.payload_type == 'email' %}
+  <div class="qr-card-friendly">
+    <div class="qcf-icon">✉️</div>
+    <div class="qcf-body">
+      <div class="qcf-title">Email to {{ d.to or "?" }}</div>
+      {% if d.subject %}<div class="qcf-row"><b>Subject:</b>&nbsp;{{ d.subject }}</div>{% endif %}
+      {% if d.body %}<div class="bubble">{{ d.body }}</div>{% endif %}
+    </div>
+  </div>
+  {% elif scan.payload_type == 'contact' %}
+  <div class="qr-card-friendly">
+    <div class="qcf-icon">👤</div>
+    <div class="qcf-body">
+      <div class="qcf-title">{{ d.name or "Contact" }}</div>
+      {% if d.org %}<div class="qcf-row">🏢 {{ d.org }}</div>{% endif %}
+      {% if d.phone %}<div class="qcf-row">📞 {{ d.phone }}</div>{% endif %}
+      {% if d.email %}<div class="qcf-row">✉️ {{ d.email }}</div>{% endif %}
+      {% if d.url %}<div class="qcf-row">🔗 {{ d.url }}</div>{% endif %}
+    </div>
+  </div>
+  {% elif scan.payload_type == 'location' %}
+  <div class="qr-card-friendly">
+    <div class="qcf-icon">📍</div>
+    <div class="qcf-body"><div class="qcf-title">Map location</div>
+      {% if d.lat is defined %}<div class="qcf-row">Latitude {{ d.lat }}, Longitude {{ d.lon }}</div>{% endif %}</div>
+  </div>
+  {% elif scan.payload_type == 'text' %}
+  <div class="qr-card-friendly">
+    <div class="qcf-icon">📝</div>
+    <div class="qcf-body"><div class="qcf-title">Plain text</div><div class="bubble">{{ scan.content }}</div></div>
+  </div>
+  {% else %}
+  <code class="content">{{ open_url or scan.content }}</code>
+  {% endif %}
+
+  {% if open_url %}
+  <div class="open-box">
+    {% if scan.risk_level == 'High' %}
+      <label class="ack"><input type="checkbox" id="risk-ack"> I understand this link is likely a scam and I still want to open it.</label>
+      <a id="open-link" class="btn btn-danger btn-block disabled" href="{{ open_url }}" target="_blank" rel="noopener noreferrer nofollow" aria-disabled="true">Open anyway</a>
+    {% elif scan.risk_level == 'Medium' %}
+      <a class="btn btn-warn btn-block" href="{{ open_url }}" target="_blank" rel="noopener noreferrer nofollow"
+         data-confirm="This link has warning signs. Only continue if you trust the source. Open it?">Open with caution</a>
+    {% else %}
+      <a class="btn btn-safe btn-block" href="{{ open_url }}" target="_blank" rel="noopener noreferrer nofollow">Open link</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+
+{# ---------- Link X-ray + look-alike (Mahrosh) ---------- #}
+{% if xray %}
+<section class="card">
+  <h2>🔬 Link X-ray</h2>
+  <div class="xray">{% for p in xray.parts %}<span class="xr xr-{{ p.role }}">{{ p.text }}</span>{% endfor %}</div>
+  <div class="real-site">Real website: <b>{{ xray.real }}</b></div>
+  <ul class="xray-legend">
+    {% for p in xray.parts %}<li><span class="dot xr-{{ p.role }}"></span><code>{{ p.text|truncate(40, True, '…') }}</code> {{ p.label }}</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if look %}
+<section class="card">
+  <h2>🔍 Look-alike check</h2>
+  {% if look.type == 'typo' %}
+  <div class="compare">
+    <div class="cmp-row"><span class="cmp-label bad">This link</span>
+      <span class="cmp-word">{% for ch in look.diff.fake %}<span class="{{ 'diff-bad' if ch.diff }}">{{ ch.c }}</span>{% endfor %}</span></div>
+    <div class="cmp-row"><span class="cmp-label good">Real {{ look.brand }}</span>
+      <span class="cmp-word">{% for ch in look.diff.real %}<span class="{{ 'diff-good' if ch.diff }}">{{ ch.c }}</span>{% endfor %}</span></div>
+  </div>
+  <p class="small">Trick used: {{ look.diff.changes|join(', ') }}. The real site is <b>{{ look.official }}</b>.</p>
+  {% elif look.type == 'impersonation' %}
+  <div class="compare">
+    <div class="cmp-row"><span class="cmp-label bad">This link</span><span class="cmp-word small-word">{{ look.fake }}</span></div>
+    <div class="cmp-row"><span class="cmp-label good">Real {{ look.brand }}</span><span class="cmp-word small-word">{{ look.real }}</span></div>
+  </div>
+  <p class="small">It uses the name {{ look.brand }}, but {{ look.brand }} only uses <b>{{ look.real }}</b>.</p>
+  {% elif look.type == 'punycode' %}
+  <div class="compare">
+    <div class="cmp-row"><span class="cmp-label bad">What you see</span><span class="cmp-word small-word">{{ look.shown }}</span></div>
+    <div class="cmp-row"><span class="cmp-label">What it really is</span><span class="cmp-word small-word">{{ look.encoded }}</span></div>
+  </div>
+  <p class="small">Some letters come from another alphabet, so it looks real but is a different website.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{# ---------- Risk breakdown (Mussab) ---------- #}
+<section class="card">
+  <h2>📊 Risk breakdown</h2>
+  <div class="gauge-wrap">
+    <svg viewBox="0 0 200 118" class="gauge" role="img" aria-label="Risk score {{ scan.score }} out of 100">
+      <path d="{{ gauge.low }}" class="g-low"/>
+      <path d="{{ gauge.medium }}" class="g-medium"/>
+      <path d="{{ gauge.high }}" class="g-high"/>
+      <line x1="100" y1="100" x2="{{ gauge.nx }}" y2="{{ gauge.ny }}" class="g-needle"/>
+      <circle cx="100" cy="100" r="7" class="g-hub"/>
+      <text x="100" y="80" class="g-score">{{ scan.score }}</text>
+      <text x="22" y="116" class="g-tick">0</text><text x="178" y="116" class="g-tick">100</text>
+    </svg>
+  </div>
+  {% if breakdown %}
+  <div class="bars">
+    {% for f in breakdown %}
+    <div class="bar-row">
+      <div class="bar-label">{{ f.title }}</div>
+      <div class="bar-track"><div class="bar-fill {{ 'bar-good' if f.points < 0 else 'bar-' ~ f.kind }}" data-width="{{ (f.points|abs / max_pts * 100)|round(1) }}"></div></div>
+      <div class="bar-pts">{{ '+' if f.points > 0 }}{{ f.points }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="muted small">Points are added up and capped at 0-100. 0-29 Low · 30-59 Medium · 60+ High.</p>
+  {% else %}
+  <p class="muted">No warning signs added any points.</p>
+  {% endif %}
+</section>
+
+{# ---------- Threat intelligence (Mussab) ---------- #}
+{% if scan.intel %}
+{% set flagged = scan.intel|selectattr('status', 'equalto', 'flagged')|list %}
+{% set checked = scan.intel|rejectattr('status', 'in', ['unavailable', 'skipped'])|list %}
+<section class="card">
+  <h2>🛰️ Threat intelligence</h2>
+  <div class="intel-summary {{ 'bad' if flagged else 'ok' }}">
+    {{ flagged|length }} of {{ checked|length }} checks flagged this link
+  </div>
+  <ul class="intel">
+    {% for r in scan.intel %}
+    <li class="intel-{{ r.status }}">
+      <span class="intel-icon">{{ {'flagged': '❌', 'clean': '✅', 'warn': '⚠️', 'unknown': '❔', 'unavailable': '⏸️', 'skipped': '➖'}[r.status] }}</span>
+      <div><b>{{ r.tool }}</b><div class="f-detail">{{ r.detail }}</div></div>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="muted small">Free tools, no API keys. Only the domain name is looked up. QRShield never opens the website.</p>
+</section>
+{% endif %}
+
+{# ---------- What the scanner saw (Samra) ---------- #}
+{% if scan.has_image or scan.scanner %}
+<section class="card">
+  <h2>📷 What the scanner saw</h2>
+  {% if scan.has_image %}<img class="scan-photo" src="{{ url_for('scan_image_file', scan_id=scan.id) }}" alt="Photo with the detected QR code outlined">{% endif %}
+  {% if scan.scanner %}
+  <div class="scan-facts">
+    <div><span>Found</span><b>{{ scan.scanner.count }} QR code{{ 's' if scan.scanner.count != 1 }}</b></div>
+    <div><span>Data type</span><b>{{ scan.payload_type }}</b></div>
+    <div><span>Read using</span><b>{{ scan.scanner.method }}</b></div>
+    <div><span>Time</span><b>{{ scan.scanner.ms }} ms</b></div>
+  </div>
+  {% if scan.scanner.tries > 1 %}<p class="muted small">The first {{ scan.scanner.tries - 1 }} attempt(s) failed, so the image was cleaned up ({{ scan.scanner.method }}) before it could be read.</p>{% endif %}
+  {% endif %}
+</section>
+{% endif %}
+
+{# ---------- All findings ---------- #}
+<section class="card">
+  <h2>Why?</h2>
+  <ul class="findings">
+    {% for f in scan.findings %}
+    <li class="f-{{ f.kind }}">
+      <div class="f-title">{{ f.title }} {% if f.points %}<span class="pts">{{ '+' if f.points > 0 }}{{ f.points }}</span>{% endif %}</div>
+      <div class="f-detail">{{ f.detail }}</div>
+    </li>
+    {% else %}
+    <li class="f-good"><div class="f-title">No warning signs found</div></li>
+    {% endfor %}
+  </ul>
+</section>
+
+<div class="actions">
+  <a class="btn btn-primary" href="{{ url_for('index') }}">Scan another</a>
+  <a class="btn btn-secondary" href="{{ url_for('report_scan', scan_id=scan.id) }}">PDF report</a>
+</div>
+<p class="muted small center">Record #{{ scan.id }} · hash <code>{{ scan.record_hash[:16] }}…</code></p>
+{% endblock %}

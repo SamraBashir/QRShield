@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Admin · QRShield{% endblock %}
+{% block content %}
+<div class="admin-head">
+  <h1>Admin</h1>
+  <form method="post" action="{{ url_for('admin_logout') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn btn-ghost">Log out</button></form>
+</div>
+
+<section class="card">
+  <h2>Log integrity</h2>
+  {% if chain.ok %}<div class="integrity ok">🔒 {{ chain.count }} records verified.</div>
+  {% else %}<div class="integrity bad">🚨 Tampering at record #{{ chain.broken_at }}: {{ chain.reason }}</div>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Blocklist</h2>
+  <p class="muted small">Any link on these domains (or their sub-domains) is rated High risk.</p>
+  <form method="post" action="{{ url_for('admin_blocklist') }}" class="row-form">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input name="domain" placeholder="evil-site.xyz" autocapitalize="off" required>
+    <button class="btn btn-danger" name="action" value="add">Block</button>
+  </form>
+  <ul class="blocklist">
+    {% for d in blocklist %}
+    <li><code>{{ d }}</code>
+      <form method="post" action="{{ url_for('admin_blocklist') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="domain" value="{{ d }}">
+        <button class="btn btn-ghost small" name="action" value="remove">Remove</button>
+      </form>
+    </li>
+    {% else %}<li class="muted">Empty</li>{% endfor %}
+  </ul>
+</section>
+
+<section class="card">
+  <h2>Privacy</h2>
+  <form method="post" action="{{ url_for('admin_privacy') }}" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label class="ack"><input type="checkbox" name="privacy" {% if privacy %}checked{% endif %}>
+      Privacy mode: store only the site name in history (e.g. <code>https://site.com/…</code>), not the full link.
+      A SHA-256 of the full content is still kept as evidence.</label>
+    <button class="btn btn-primary">Save</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Threat intelligence feeds</h2>
+  <ul class="kv">
+    {% for f in feeds %}<li><span>{{ f.name }}</span><b>{{ "{:,}".format(f.count) }} {{ f.unit }}</b><span class="muted small">updated {{ f.updated }}</span></li>{% endfor %}
+  </ul>
+  <form method="post" action="{{ url_for('admin_feeds') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <button class="btn btn-primary">Update feeds now</button>
+  </form>
+  <p class="muted small">Downloads the latest public phishing lists (no API key). Scans are then checked against them offline.</p>
+</section>
+
+<section class="card">
+  <h2>Google Safe Browsing (optional)</h2>
+  <p>Google Safe Browsing: <b>{{ "enabled" if sb_enabled else "off" }}</b></p>
+  <p class="muted small">To enable it, set the environment variable <code>SAFE_BROWSING_API_KEY</code> before starting the app. Without it, QRShield works fully offline.</p>
+</section>
+{% endblock %}

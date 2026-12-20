@@ -1,0 +1,26 @@
+{
+  "roster": [
+    "Mussab Muzaffar2603620",
+    "Samra249568",
+    "Mahrosh Nasir2603593"
+  ],
+  "samples": [
+    {
+      "sample": "University",
+      "risk": "LOW RISK",
+      "score": "0/100"
+    },
+    {
+      "sample": "Open Wi-Fi",
+      "risk": "MEDIUM RISK",
+      "score": "35/100"
+    },
+    {
+      "sample": "Hidden destination",
+      "risk": "HIGH RISK",
+      "score": "81/100"
+    }
+  ],
+  "pdf": "Downloaded successfully",
+  "mobile": "390px no horizontal overflow"
+}

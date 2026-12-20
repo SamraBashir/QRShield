@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · QRShield{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+
+<section class="stats">
+  <div><b>{{ stats.total }}</b><span>scans</span></div>
+  <div class="lvl-High"><b>{{ stats.High }}</b><span>high</span></div>
+  <div class="lvl-Medium"><b>{{ stats.Medium }}</b><span>medium</span></div>
+  <div class="lvl-Low"><b>{{ stats.Low }}</b><span>low</span></div>
+</section>
+
+<div class="dash-grid">
+  <section class="card">
+    <h2>Risk levels</h2>
+    {% if stats.total %}
+    <div class="donut-wrap">
+      <svg viewBox="0 0 42 42" class="donut" role="img" aria-label="Share of scans by risk level">
+        <circle cx="21" cy="21" r="15.915" class="donut-bg"/>
+        {% for s in donut %}{% if s.pct > 0 %}
+        <circle cx="21" cy="21" r="15.915" class="donut-seg seg-{{ s.level }}"
+                stroke-dasharray="{{ s.pct|round(2) }} {{ (100 - s.pct)|round(2) }}" stroke-dashoffset="{{ s.offset|round(2) }}"/>
+        {% endif %}{% endfor %}
+        <text x="21" y="21" class="donut-num">{{ stats.total }}</text>
+        <text x="21" y="26.5" class="donut-sub">scans</text>
+      </svg>
+      <ul class="legend">
+        {% for s in donut %}<li><span class="dot lvl-bg-{{ s.level }}"></span>{{ s.level }} <b>{{ s.pct|round|int }}%</b></li>{% endfor %}
+      </ul>
+    </div>
+    {% else %}<p class="muted">No scans yet.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Scans in the last 14 days</h2>
+    <div class="col-chart">
+      {% for d in data.per_day %}
+      {% set total = d.Low + d.Medium + d.High %}
+      <div class="col" title="{{ d.label }}: {{ total }} scans">
+        <div class="col-stack">
+          {% if d.High %}<div class="col-seg lvl-bg-High" data-height="{{ (d.High / max_day * 100)|round(1) }}"></div>{% endif %}
+          {% if d.Medium %}<div class="col-seg lvl-bg-Medium" data-height="{{ (d.Medium / max_day * 100)|round(1) }}"></div>{% endif %}
+          {% if d.Low %}<div class="col-seg lvl-bg-Low" data-height="{{ (d.Low / max_day * 100)|round(1) }}"></div>{% endif %}
+        </div>
+        <div class="col-num">{{ total or "" }}</div>
+        <div class="col-label">{{ d.label.split(' ')[0] }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Most common warning signs</h2>
+  {% if data.top_signs %}
+  <div class="bars">
+    {% for name, n in data.top_signs %}
+    <div class="bar-row">
+      <div class="bar-label">{{ name }}</div>
+      <div class="bar-track"><div class="bar-fill bar-danger" data-width="{{ (n / max_sign * 100)|round(1) }}"></div></div>
+      <div class="bar-pts">{{ n }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<p class="muted">No warnings yet.</p>{% endif %}
+</section>
+
+<div class="dash-grid">
+  <section class="card">
+    <h2>What people scanned</h2>
+    <ul class="kv">{% for name, n in data.types %}<li><span>{{ name }}</span><b>{{ n }}</b></li>{% else %}<li class="muted">-</li>{% endfor %}</ul>
+  </section>
+  <section class="card">
+    <h2>How they scanned</h2>
+    <ul class="kv">{% for name, n in data.sources %}<li><span>{{ name }}</span><b>{{ n }}</b></li>{% else %}<li class="muted">-</li>{% endfor %}</ul>
+  </section>
+</div>
+{% endblock %}

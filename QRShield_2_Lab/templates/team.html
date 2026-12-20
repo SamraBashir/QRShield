@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Team · QRShield{% endblock %}
+{% block content %}
+<h1>Lab project team</h1>
+<p class="muted">QR Shield 2.0 — QR Code Threat Detection and URL Security Analyzer. Air University, Islamabad.</p>
+<p class="muted small">Module responsibilities for the lab demonstration and maintenance.</p>
+<div class="team">
+  {% for m in team %}
+  <div class="card">
+    <h3>{{ m.name }}</h3>
+    <div class="roll">Roll no. {{ m.roll }}</div>
+    <p><b>{{ m.modules }}</b></p>
+    <p class="muted small">{{ m.work }}</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

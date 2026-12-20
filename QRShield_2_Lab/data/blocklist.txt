@@ -1,0 +1,2 @@
+# QRShield blocklist: one domain per line
+

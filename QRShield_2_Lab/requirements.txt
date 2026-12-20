@@ -1,0 +1,8 @@
+flask>=3.0
+opencv-python-headless>=4.9
+numpy>=1.26
+bcrypt>=4.1
+fpdf2>=2.7
+qrcode>=7.4
+pillow>=10.0
+pyopenssl>=24.0

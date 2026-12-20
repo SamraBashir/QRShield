@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Hash chain · QRShield{% endblock %}
+{% block content %}
+<h1>Scan history</h1>
+<div class="tabs">
+  <a href="{{ url_for('history') }}">List</a>
+  <a href="{{ url_for('history_chain') }}" class="active">Hash chain</a>
+</div>
+
+{% if chain.ok %}
+<div class="integrity ok">🔒 Chain intact: every block's hash matches its data and the block before it.</div>
+{% else %}
+<div class="integrity bad">🚨 Chain broken at block #{{ chain.broken_at }}: {{ chain.reason }}</div>
+{% endif %}
+
+<p class="muted small">Each block stores the SHA-256 hash of <b>its own data + the previous block's hash</b>.
+Change one old record and its hash no longer matches, so every block after it can't be trusted either.</p>
+
+<div class="chain">
+  <div class="block block-genesis"><div class="block-head">Start</div><code>0000000000…</code></div>
+  {% for b in blocks %}
+  <div class="link link-{{ b.status }}">⬇</div>
+  <a class="block block-{{ b.status }}" href="{{ url_for('result', scan_id=b.id) }}">
+    <div class="block-head">
+      <span>Block #{{ b.id }}</span>
+      <span class="badge lvl-bg-{{ b.risk_level if b.risk_level in ['Low','Medium','High'] else 'Low' }}">{{ b.risk_level }}</span>
+    </div>
+    <div class="block-content">{{ b.content }}</div>
+    <div class="hash-row"><span>previous</span><code>{{ b.prev_hash[:20] }}…</code></div>
+    <div class="hash-row"><span>stored hash</span><code>{{ b.record_hash[:20] }}…</code></div>
+    {% if b.status == 'modified' %}
+    <div class="hash-row bad"><span>recalculated</span><code>{{ b.recomputed[:20] }}…</code></div>
+    <div class="block-status">❌ Data was changed after saving: the hashes no longer match</div>
+    {% elif b.status == 'link_broken' %}
+    <div class="block-status">❌ The block before this one was changed or deleted</div>
+    {% elif b.status == 'untrusted' %}
+    <div class="block-status">⚠️ Comes after a broken block, so it can't be trusted</div>
+    {% else %}
+    <div class="block-status ok">✅ Verified</div>
+    {% endif %}
+  </a>
+  {% else %}
+  <p class="muted">No scans yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

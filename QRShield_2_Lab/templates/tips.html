@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Safety tips · QRShield{% endblock %}
+{% block content %}
+<h1>Stay safe from quishing</h1>
+<p><b>Quishing</b> (QR phishing) is when scammers hide a fake link inside a QR code. People trust QR codes and can't read
+them by eye, so the fake link reaches them without the usual checks. Fake parking-fine, delivery and bank QR codes are common.</p>
+<div class="tips">
+  {% for title, text in tips %}
+  <div class="card tip"><h3>{{ loop.index }}. {{ title }}</h3><p>{{ text }}</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

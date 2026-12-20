@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}History · QRShield{% endblock %}
+{% block content %}
+<h1>Scan history</h1>
+<div class="tabs">
+  <a href="{{ url_for('history') }}" class="active">List</a>
+  <a href="{{ url_for('history_chain') }}">Hash chain</a>
+</div>
+{% if chain.ok %}
+<div class="integrity ok">🔒 Log integrity verified: all {{ chain.count }} records match their SHA-256 hash chain.</div>
+{% else %}
+<div class="integrity bad">🚨 Tampering detected at record #{{ chain.broken_at }}: {{ chain.reason }}</div>
+{% endif %}
+
+<div class="actions"><a class="btn btn-secondary" href="{{ url_for('report_history') }}">Download history PDF</a></div>
+
+<div class="list">
+  {% for s in scans %}
+  <a class="list-item" href="{{ url_for('result', scan_id=s.id) }}">
+    <span class="badge lvl-bg-{{ s.risk_level }}">{{ s.risk_level }}</span>
+    <span class="li-main">
+      <span class="li-content">{{ s.content }}</span>
+      <span class="muted small">#{{ s.id }} · {{ s.payload_type }} · {{ s.source }} · {{ s.timestamp.replace('T', ' ')[:16] }} UTC</span>
+    </span>
+    <span class="li-score">{{ s.score }}</span>
+  </a>
+  {% else %}
+  <p class="muted">No scans yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

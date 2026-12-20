@@ -1,0 +1,20 @@
+test_box_and_annotation (test_qrshield.TestDecoder.test_box_and_annotation) ... ok
+test_decode_generated_qr (test_qrshield.TestDecoder.test_decode_generated_qr) ... ok
+test_chain_blocks_status (test_qrshield.TestHashChain.test_chain_blocks_status) ... ok
+test_chain_detects_deletion (test_qrshield.TestHashChain.test_chain_detects_deletion) ... ok
+test_chain_detects_tampering (test_qrshield.TestHashChain.test_chain_detects_tampering) ... ok
+test_extra_data_is_protected (test_qrshield.TestHashChain.test_extra_data_is_protected) ... ok
+test_friendly_card_fields (test_qrshield.TestRisk.test_friendly_card_fields) ... ok
+test_medium (test_qrshield.TestRisk.test_medium) ... ok
+test_new_checks (test_qrshield.TestRisk.test_new_checks) ... ok
+test_payload_types (test_qrshield.TestRisk.test_payload_types) ... ok
+test_safe_sites (test_qrshield.TestRisk.test_safe_sites) ... ok
+test_scams_are_high (test_qrshield.TestRisk.test_scams_are_high) ... ok
+test_feed_match (test_qrshield.TestThreatIntelOffline.test_feed_match) ... ok
+test_lookalike_diff (test_qrshield.TestVisualHelpers.test_lookalike_diff) ... ok
+test_xray_shows_real_site (test_qrshield.TestVisualHelpers.test_xray_shows_real_site) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.411s
+
+OK
